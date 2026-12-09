@@ -46,6 +46,9 @@ const enUS: Locale = {
     "copied-url": "URL copied",
     "copied-json": "JSON copied",
     "invalid-banner": "Invalid URL: check the format — a scheme (e.g. https://) is required",
+    "unsupported-scheme":
+      'Protocol "{scheme}" is not enabled: add it in protocol settings to parse',
+    "unsupported-scheme-action": "Settings",
     "parts-title": "URL Parts",
     "params-title": "Query Parameters",
     "params-subtitle": "Auto-decoded · Editable · Live URL rebuild",
@@ -139,6 +142,21 @@ const enUS: Locale = {
     empty: "No custom params yet — add one below",
     "key-placeholder": "e.g. debug",
     "options-placeholder": "option1\noption2\noption3 (one per line)",
+  },
+
+  "protocol-settings": {
+    title: "Protocol Settings",
+    entry: "Settings",
+    "entry-title": "Configure protocols allowed for parsing",
+    desc: "Only protocols in the list are parsed; http and https are included by default. Add custom schemes (e.g. myapp, weixin) to parse those URLs.",
+    "list-label": "Allowed protocols",
+    "protocol-placeholder": "e.g. myapp",
+    add: "+ Add protocol",
+    suggestions: "Common",
+    reset: "Reset to default",
+    "list-empty": "No protocols yet — add one below",
+    "empty-error":
+      "Keep at least one valid protocol: starts with a letter, may contain digits, +, - and .",
   },
 
   "qr-panel": {

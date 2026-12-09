@@ -1510,3 +1510,119 @@ tr:has(+ .json-edit-row) td {
 .modal.cq-modal .modal-footer .btn-dashed {
   align-self: stretch;
 }
+
+/* ========== Protocol Settings ========== */
+.btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 无效 URL 提示行内附带的操作按钮 */
+.banner-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banner-action {
+  appearance: none;
+  border: 1px solid #fec84b;
+  background: #fff;
+  color: var(--warn);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.banner-action:hover {
+  border-color: var(--warn);
+}
+
+.modal.protocol-modal {
+  width: 460px;
+}
+
+.modal.protocol-modal .modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.protocol-desc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.protocol-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.protocol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.protocol-row .mono-input {
+  padding: 7px 10px;
+}
+
+.protocol-suffix {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.protocol-empty {
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.protocol-suggest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.protocol-suggest-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.protocol-chip {
+  appearance: none;
+  border: 1px dashed var(--border);
+  background: #fff;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-family: var(--mono);
+  cursor: pointer;
+}
+
+.protocol-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.protocol-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}

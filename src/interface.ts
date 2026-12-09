@@ -31,6 +31,8 @@ export type ParseStatus = "ok" | "invalid" | "empty";
 export interface ParseResult {
   status: ParseStatus;
   parts: UrlParts | null;
+  /** 因协议未启用而无效时，记录检测到的协议名（用于提示去设置） */
+  scheme?: string;
 }
 
 /** URL 参数值类型 */

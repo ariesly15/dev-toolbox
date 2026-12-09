@@ -17,6 +17,8 @@ interface ParamRowProps {
   onEncode: (index: number) => void;
   onDecode: (index: number) => void;
   onLoadUrl: (url: string) => void;
+  /** 允许识别的 URL 协议列表（用于自定义 scheme 的值类型检测） */
+  protocols?: string[];
   customQueryKeys?: Set<string>;
   customQueryTypeMap?: Map<string, CustomQuery["type"]>;
   customQueryOptionsMap?: Map<string, string[]>;
@@ -33,6 +35,7 @@ function ParamRow(props: ParamRowProps) {
     onEncode,
     onDecode,
     onLoadUrl,
+    protocols,
     customQueryKeys,
     customQueryTypeMap,
     customQueryOptionsMap,
@@ -44,7 +47,7 @@ function ParamRow(props: ParamRowProps) {
   const isBooleanCustomQuery = customQueryTypeMap?.get(param.key) === "boolean";
   const isListCustomQuery = customQueryTypeMap?.get(param.key) === "list";
   const listOptions = isListCustomQuery ? customQueryOptionsMap?.get(param.key) : undefined;
-  const type = disabled ? "plain" : detectValueType(param.value);
+  const type = disabled ? "plain" : detectValueType(param.value, protocols);
 
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -322,6 +325,8 @@ interface ParamsTableProps {
   onExport: () => void;
   onImport: (json: string) => boolean;
   onLoadUrl: (url: string) => void;
+  /** 允许识别的 URL 协议列表 */
+  protocols?: string[];
   customQueries?: CustomQuery[];
   customVisible?: boolean;
   onCustomQueryChange?: (id: string, value: string) => void;
@@ -346,6 +351,7 @@ export default function ParamsTable(props: ParamsTableProps) {
     onExport,
     onImport,
     onLoadUrl,
+    protocols,
     customQueries,
     customVisible,
     onCustomQueryChange,
@@ -389,6 +395,7 @@ export default function ParamsTable(props: ParamsTableProps) {
           onEncode={onEncode}
           onDecode={onDecode}
           onLoadUrl={onLoadUrl}
+          protocols={protocols}
           customQueryKeys={customQueryKeys}
           customQueryTypeMap={customQueryTypeMap}
           customQueryOptionsMap={customQueryOptionsMap}

@@ -57,6 +57,8 @@ const zhCN = {
     "copied-url": "已复制 URL",
     "copied-json": "已复制 JSON",
     "invalid-banner": "无效的 URL：请检查格式，URL 需包含协议（如 https://）",
+    "unsupported-scheme": "未启用的协议「{scheme}」：在协议设置中添加后可解析",
+    "unsupported-scheme-action": "去设置",
     "parts-title": "URL 组成部分",
     "params-title": "查询参数",
     "params-subtitle": "自动解码 · 可编辑 · 实时重建 URL",
@@ -154,6 +156,21 @@ const zhCN = {
     empty: "暂无自定义参数，点击下方添加",
     "key-placeholder": "如 debug",
     "options-placeholder": "选项1\n选项2\n选项3（每行一个）",
+  },
+
+  // 协议设置面板
+  "protocol-settings": {
+    title: "协议设置",
+    entry: "设置",
+    "entry-title": "配置可解析的 URL 协议",
+    desc: "仅列表中的协议会被解析，默认包含 http 与 https；添加自定义协议（如 myapp、weixin）后可解析对应 scheme 的 URL。",
+    "list-label": "允许解析的协议",
+    "protocol-placeholder": "如 myapp",
+    add: "+ 添加协议",
+    suggestions: "常用协议",
+    reset: "恢复默认",
+    "list-empty": "暂无协议，点击下方添加",
+    "empty-error": "至少保留一个有效协议：字母开头，可含数字、+、-、.",
   },
 
   // 二维码面板

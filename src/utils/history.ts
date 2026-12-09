@@ -1,4 +1,5 @@
 import type { HistoryEntry, CustomQuery } from "@/interface";
+import { DEFAULT_PROTOCOLS, normalizeProtocols } from "@/utils/url";
 export const HISTORY_LIMIT = 50;
 const STORAGE_KEY = "dev-toolbox:url-parser-history";
 
@@ -65,6 +66,33 @@ export function loadCustomQueries(): Array<CustomQuery> {
 export function saveCustomQueries(queries: unknown[]): void {
   try {
     localStorage.setItem(CUSTOM_QUERIES_KEY, JSON.stringify(queries));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// --- Protocol Settings ---
+const PROTOCOLS_KEY = "dev-toolbox:url-parser-protocols";
+
+/** 读取允许解析的协议列表，缺省或非法时回退到 http/https */
+export function loadProtocols(): string[] {
+  try {
+    const raw = localStorage.getItem(PROTOCOLS_KEY);
+    if (!raw) return [...DEFAULT_PROTOCOLS];
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [...DEFAULT_PROTOCOLS];
+
+    const list = normalizeProtocols(parsed.filter((p): p is string => typeof p === "string"));
+    return list.length > 0 ? list : [...DEFAULT_PROTOCOLS];
+  } catch {
+    return [...DEFAULT_PROTOCOLS];
+  }
+}
+
+export function saveProtocols(protocols: string[]): void {
+  try {
+    localStorage.setItem(PROTOCOLS_KEY, JSON.stringify(normalizeProtocols(protocols)));
   } catch {
     /* storage unavailable */
   }

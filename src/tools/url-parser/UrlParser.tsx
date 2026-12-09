@@ -1,5 +1,12 @@
 import { useState, useImperativeHandle, forwardRef, useMemo, useEffect, useRef } from "react";
-import { parseUrl, buildUrl, toJsonRepresentation, copyText, buildUrlTree } from "@/utils/url";
+import {
+  parseUrl,
+  buildUrl,
+  toJsonRepresentation,
+  copyText,
+  buildUrlTree,
+  getUnsupportedScheme,
+} from "@/utils/url";
 import type {
   UrlParts,
   PartName,
@@ -17,12 +24,15 @@ import {
   HISTORY_LIMIT,
   loadCustomQueries,
   saveCustomQueries,
+  loadProtocols,
+  saveProtocols,
 } from "@/utils/history";
 import PartFields from "@/tools/url-parser/PartFields";
 import ParamsTable from "@/tools/url-parser/ParamsTable";
 import QrPanel from "@/tools/url-parser/QrPanel";
 import HistoryPanel from "@/tools/url-parser/HistoryPanel";
 import CustomQueryPanel from "@/tools/url-parser/CustomQueryPanel";
+import ProtocolSettingsPanel from "@/tools/url-parser/ProtocolSettingsPanel";
 import URLTreeView, { URLBreadcrumb } from "@/tools/url-parser/URLTreeView";
 import { assignTags } from "@/tools/url-parser/URLTreeView";
 import { GearIcon } from "@/components/icons";
@@ -45,9 +55,21 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
   const [customQueries, setCustomQueries] = useState<CustomQuery[]>(loadCustomQueries);
   const [customVisible, setCustomVisible] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [protocols, setProtocols] = useState<string[]>(loadProtocols);
+  const [protocolSettingsOpen, setProtocolSettingsOpen] = useState(false);
+  const [pendingScheme, setPendingScheme] = useState<string | null>(null);
   const [activeTreePath, setActiveTreePath] = useState<number[]>([]);
   const [treeRootUrl, setTreeRootUrl] = useState("");
   const isTreeNav = useRef(false);
+
+  // 协议白名单用 ref 兜底，保证缓存闭包（如 useImperativeHandle）也能读到最新值
+  const protocolsRef = useRef(protocols);
+  useEffect(() => {
+    protocolsRef.current = protocols;
+  }, [protocols]);
+
+  /** 按当前协议白名单解析 */
+  const parse = (text: string) => parseUrl(text, protocolsRef.current);
 
   const syncCustomQueryValues = (parsed: UrlParts): UrlParts => {
     if (customQueries.length === 0) return parsed;
@@ -74,7 +96,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
 
   const applyText = (text: string) => {
     setInput(text);
-    const r = parseUrl(text);
+    const r = parse(text);
     setStatus(r.status);
     if (r.status === "ok" && r.parts) setParts(syncCustomQueryValues(r.parts));
     else if (r.status === "empty") setParts(null);
@@ -83,9 +105,9 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
   // URL 嵌套树：基于原始根 URL 构建，树内导航时不重建
   const urlTree = useMemo(() => {
     if (!treeRootUrl.trim()) return null;
-    const tree = buildUrlTree(treeRootUrl);
+    const tree = buildUrlTree(treeRootUrl, 0, protocols);
     return tree && tree.children.length > 0 ? tree : null;
-  }, [treeRootUrl]);
+  }, [treeRootUrl, protocols]);
 
   // 树节点标签（深度优先序号）
   const treeTags = useMemo(() => (urlTree ? assignTags(urlTree) : null), [urlTree]);
@@ -114,7 +136,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
 
   const addHistory = (url: string, fromHistory = false) => {
     const trimmed = url.trim();
-    if (!trimmed || parseUrl(trimmed).status !== "ok") return;
+    if (!trimmed || parse(trimmed).status !== "ok") return;
     setHistory((prev) => {
       const existing = prev.find((h) => h.url === trimmed);
       const next = sortEntries([
@@ -221,7 +243,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
     const built = buildUrl(merged);
     if (built) {
       setInput(built);
-      setStatus(parseUrl(built).status);
+      setStatus(parse(built).status);
       return;
     }
     setStatus("invalid");
@@ -385,7 +407,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
         const built = buildUrl(merged);
         if (built != null) {
           setInput(built);
-          setStatus(parseUrl(built).status);
+          setStatus(parse(built).status);
         }
       }
       return next;
@@ -400,7 +422,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
       const built = buildUrl(merged);
       if (built != null) {
         setInput(built);
-        setStatus(parseUrl(built).status);
+        setStatus(parse(built).status);
       }
     }
   };
@@ -414,7 +436,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
         const built = buildUrl(merged);
         if (built != null) {
           setInput(built);
-          setStatus(parseUrl(built).status);
+          setStatus(parse(built).status);
         }
       }
       return next;
@@ -430,10 +452,34 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
       const built = buildUrl(merged);
       if (built != null) {
         setInput(built);
-        setStatus(parseUrl(built).status);
+        setStatus(parse(built).status);
       }
     }
   };
+
+  const openProtocolSettings = (scheme: string | null = null) => {
+    setPendingScheme(scheme);
+    setProtocolSettingsOpen(true);
+  };
+
+  const closeProtocolSettings = () => {
+    setProtocolSettingsOpen(false);
+    setPendingScheme(null);
+  };
+
+  // 协议白名单变更后按新配置重新解析当前输入
+  const handleSaveProtocols = (next: string[]) => {
+    setProtocols(next);
+    saveProtocols(next);
+    protocolsRef.current = next;
+    const r = parseUrl(input, next);
+    setStatus(r.status);
+    if (r.status === "ok" && r.parts) setParts(syncCustomQueryValues(r.parts));
+    else if (r.status === "empty") setParts(null);
+  };
+
+  // 协议已输入但未启用时，提示可以去设置中添加
+  const unsupportedScheme = status === "invalid" ? getUnsupportedScheme(input, protocols) : null;
 
   const qrUrl = status === "ok" ? input.trim() : null;
 
@@ -515,6 +561,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
               onExport={handleExport}
               onImport={handleImport}
               onLoadUrl={handleParseParamUrl}
+              protocols={protocols}
               customQueries={customQueries}
               customVisible={customVisible}
               onCustomQueryChange={handleCustomQueryChange}
@@ -562,13 +609,32 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
               {copied === "url" ? t("url-parser.copied-url") : t("url-parser.copied-json")}
             </span>
           )}
-          <button className="btn btn-right" onClick={() => applyText(EXAMPLE_URL)}>
+          <button
+            className="btn btn-right btn-with-icon"
+            title={t("protocol-settings.entry-title")}
+            onClick={() => openProtocolSettings()}
+          >
+            <GearIcon size={14} />
+            {t("protocol-settings.entry")}
+          </button>
+          <button className="btn" onClick={() => applyText(EXAMPLE_URL)}>
             {t("common.sample")}
           </button>
         </div>
-        {status === "invalid" && (
-          <div className="banner banner-warning">{t("url-parser.invalid-banner")}</div>
-        )}
+        {status === "invalid" &&
+          (unsupportedScheme ? (
+            <div className="banner banner-warning banner-inline">
+              <span>{t("url-parser.unsupported-scheme", { scheme: unsupportedScheme })}</span>
+              <button
+                className="banner-action"
+                onClick={() => openProtocolSettings(unsupportedScheme)}
+              >
+                {t("url-parser.unsupported-scheme-action")}
+              </button>
+            </div>
+          ) : (
+            <div className="banner banner-warning">{t("url-parser.invalid-banner")}</div>
+          ))}
       </section>
 
       {/* 历史记录 */}
@@ -590,6 +656,16 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
           queries={customQueries}
           onSave={handleSaveCustomQueries}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {/* 协议设置面板 */}
+      {protocolSettingsOpen && (
+        <ProtocolSettingsPanel
+          protocols={protocols}
+          pendingScheme={pendingScheme}
+          onSave={handleSaveProtocols}
+          onClose={closeProtocolSettings}
         />
       )}
     </div>
