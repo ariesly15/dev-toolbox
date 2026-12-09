@@ -295,8 +295,8 @@ export interface TreeNodeProps {
   activePath: number[];
   /** 节点选择回调 */
   onSelect: (path: number[]) => void;
-  /** 节点标签映射（URL → 深度优先序号如 "#1"、"#2"） */
-  tags: Map<string, string>;
+  /** 节点标签映射（以节点引用为 key，值为深度优先序号如 "#1"、"#2"） */
+  tags: Map<URLTreeNode, string>;
 }
 
 /**
@@ -324,7 +324,7 @@ export interface URLBreadcrumbProps {
   /** 节点选择回调 */
   onSelect: (path: number[]) => void;
   /** 节点标签映射 */
-  tags: Map<string, string>;
+  tags: Map<URLTreeNode, string>;
 }
 
 /**
@@ -339,7 +339,7 @@ export interface URLTreeViewProps {
   /** 节点选择回调 */
   onSelect: (path: number[]) => void;
   /** 节点标签映射 */
-  tags: Map<string, string>;
+  tags: Map<URLTreeNode, string>;
 }
 
 /**

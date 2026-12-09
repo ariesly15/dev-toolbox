@@ -58,6 +58,8 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
   const [protocols, setProtocols] = useState<string[]>(loadProtocols);
   const [protocolSettingsOpen, setProtocolSettingsOpen] = useState(false);
   const [pendingScheme, setPendingScheme] = useState<string | null>(null);
+  // URL 重新载入（非逐字编辑）时递增，用于重置下游行内编辑态
+  const [loadToken, setLoadToken] = useState(0);
   const [activeTreePath, setActiveTreePath] = useState<number[]>([]);
   const [treeRootUrl, setTreeRootUrl] = useState("");
   const isTreeNav = useRef(false);
@@ -96,6 +98,8 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
 
   const applyText = (text: string) => {
     setInput(text);
+    // 输入/链接跳转/历史载入都会经过此处，视为整体重新载入
+    setLoadToken((n) => n + 1);
     const r = parse(text);
     setStatus(r.status);
     if (r.status === "ok" && r.parts) setParts(syncCustomQueryValues(r.parts));
@@ -562,6 +566,7 @@ const UrlParser = forwardRef<UrlParserHandle, UrlParserProps>(function UrlParser
               onImport={handleImport}
               onLoadUrl={handleParseParamUrl}
               protocols={protocols}
+              resetToken={loadToken}
               customQueries={customQueries}
               customVisible={customVisible}
               onCustomQueryChange={handleCustomQueryChange}

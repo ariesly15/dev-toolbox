@@ -19,6 +19,8 @@ interface ParamRowProps {
   onLoadUrl: (url: string) => void;
   /** 允许识别的 URL 协议列表（用于自定义 scheme 的值类型检测） */
   protocols?: string[];
+  /** URL 重新载入标记：变化时关闭行内 JSON 编辑态 */
+  resetToken?: number;
   customQueryKeys?: Set<string>;
   customQueryTypeMap?: Map<string, CustomQuery["type"]>;
   customQueryOptionsMap?: Map<string, string[]>;
@@ -36,6 +38,7 @@ function ParamRow(props: ParamRowProps) {
     onDecode,
     onLoadUrl,
     protocols,
+    resetToken,
     customQueryKeys,
     customQueryTypeMap,
     customQueryOptionsMap,
@@ -49,18 +52,21 @@ function ParamRow(props: ParamRowProps) {
   const listOptions = isListCustomQuery ? customQueryOptionsMap?.get(param.key) : undefined;
   const type = disabled ? "plain" : detectValueType(param.value, protocols);
 
-  const [editing, setEditing] = useState(false);
+  // 编辑态绑定到「URL 载入轮次」：载入新 URL（如点击 URL 链路节点）后自动关闭，
+  // 避免按索引复用的行残留上一份参数的编辑框与草稿
+  const [editingToken, setEditingToken] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
+  const editing = editingToken !== null && editingToken === (resetToken ?? 0);
 
   const openEditor = () => {
     setEditValue(prettyJson(param.value) ?? param.value);
-    setEditing(true);
+    setEditingToken(resetToken ?? 0);
   };
 
   const closeEditor = () => {
     const compressed = compressJson(editValue);
     onChange(index, "value", compressed ?? editValue);
-    setEditing(false);
+    setEditingToken(null);
   };
 
   // 获取所有自定义参数 key 作为建议
@@ -327,6 +333,8 @@ interface ParamsTableProps {
   onLoadUrl: (url: string) => void;
   /** 允许识别的 URL 协议列表 */
   protocols?: string[];
+  /** URL 重新载入标记（递增即重置行内编辑态） */
+  resetToken?: number;
   customQueries?: CustomQuery[];
   customVisible?: boolean;
   onCustomQueryChange?: (id: string, value: string) => void;
@@ -352,6 +360,7 @@ export default function ParamsTable(props: ParamsTableProps) {
     onImport,
     onLoadUrl,
     protocols,
+    resetToken,
     customQueries,
     customVisible,
     onCustomQueryChange,
@@ -396,6 +405,7 @@ export default function ParamsTable(props: ParamsTableProps) {
           onDecode={onDecode}
           onLoadUrl={onLoadUrl}
           protocols={protocols}
+          resetToken={resetToken}
           customQueryKeys={customQueryKeys}
           customQueryTypeMap={customQueryTypeMap}
           customQueryOptionsMap={customQueryOptionsMap}
